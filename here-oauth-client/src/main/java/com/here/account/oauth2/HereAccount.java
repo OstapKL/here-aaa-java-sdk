@@ -446,9 +446,14 @@ public class HereAccount {
                 authorizationRequest.setScope(scope);
             }
 
-            // OAuth2.0 uses application/x-www-form-urlencoded
-            httpRequest = httpProvider.getRequest(
-                clientAuthorizer, method, url, authorizationRequest.toFormParams());
+            if (null != authorizationRequest.getAuthorizationDetails()) {
+                httpRequest = httpProvider.getRequest(clientAuthorizer, method, url,
+                        serializer.objectToJson(authorizationRequest));
+            } else {
+                // OAuth2.0 form requests remain unchanged when no typed authorization details are present.
+                httpRequest = httpProvider.getRequest(
+                    clientAuthorizer, method, url, authorizationRequest.toFormParams());
+            }
             addAdditionalHeaders(httpRequest, authorizationRequest);
 
             try {

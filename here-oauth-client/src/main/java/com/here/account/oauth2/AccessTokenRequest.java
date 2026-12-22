@@ -261,8 +261,9 @@ public abstract class AccessTokenRequest implements OlpHttpMessage {
 
     /**
      * Request preauthorized access tokens using RFC 9396 authorization details.
-     * Sent as a JSON array in one {@code authorization_details} form parameter,
-     * with snake_case entry names (for example, {@code service_id}).
+     * When sent through {@link TokenEndpoint}, details are serialized as a typed JSON array
+     * in the {@code authorizationDetails} property of an {@code application/json} request.
+     * The form representation uses {@code authorization_details} and snake_case entry names.
      * Null omits the parameter; an empty list sends an empty JSON array.
      *
      * <p>The server allows at most five details. An {@code external} detail must

@@ -39,12 +39,17 @@ public class AuthorizationDetailResponseTest {
 
     @Test
     public void parsesCamelCaseAuthorizationDetails() {
-        String json = "{\"access_token\":\"token\",\"authorizationDetails\":["
+        String json = "{\"accessToken\":\"token\",\"tokenType\":\"bearer\",\"expiresIn\":3600,"
+                + "\"authorizationDetails\":["
                 + "{\"type\":\"decision\",\"serviceId\":\"SERVICE-123\",\"serviceIdAlias\":\"data\","
                 + "\"action\":\"read\",\"resource\":\"hrn:here:cda:us-east-1:my:dataset\","
                 + "\"forwardPolicyNames\":[\"Policy1\",\"Policy2\"],"
                 + "\"allowedSubresources\":[\"subresource1\",\"subresource2\"]}]}";
-        assertDetails(parse(json, AccessTokenResponse.class));
+        AccessTokenResponse response = parse(json, AccessTokenResponse.class);
+        assertEquals("token", response.getAccessToken());
+        assertEquals("bearer", response.getTokenType());
+        assertEquals(Long.valueOf(3600), response.getExpiresIn());
+        assertDetails(response);
     }
 
     @Test

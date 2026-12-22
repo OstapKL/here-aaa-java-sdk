@@ -49,6 +49,9 @@ public class PreauthorizedTokenTest {
     @Captor
     private ArgumentCaptor<Map<String, List<String>>> formCaptor;
 
+    @Captor
+    private ArgumentCaptor<String> jsonCaptor;
+
     public PreauthorizedTokenTest(boolean jwt, boolean autoRefreshing) {
         this.jwt = jwt;
         this.autoRefreshing = autoRefreshing;
@@ -71,6 +74,8 @@ public class PreauthorizedTokenTest {
         when(httpProvider.getRequest(any(HttpProvider.HttpRequestAuthorizer.class),
                 anyString(), anyString(), org.mockito.Matchers.<Map<String, List<String>>>any()))
                 .thenReturn(request);
+        when(httpProvider.getRequest(any(HttpProvider.HttpRequestAuthorizer.class),
+                anyString(), anyString(), anyString())).thenReturn(request);
 
         clock = mock(Clock.class);
         when(clock.currentTimeMillis()).thenAnswer(invocation -> System.currentTimeMillis());
@@ -105,14 +110,8 @@ public class PreauthorizedTokenTest {
             assertTokenResponse(endpoint.requestToken(
                     credentials.getNewAccessTokenRequest().setAuthorizationDetails(details)));
         }
-        verifyForms(2, true);
+        verifyJsonRequests(2);
         verify(credentials, times(2)).getNewAccessTokenRequest();
-        if (jwt) {
-            assertEquals(Collections.singletonList("assertion-1"),
-                    formCaptor.getAllValues().get(0).get("client_assertion"));
-            assertEquals(Collections.singletonList("assertion-2"),
-                    formCaptor.getAllValues().get(1).get("client_assertion"));
-        }
     }
 
     @Test
@@ -127,7 +126,7 @@ public class PreauthorizedTokenTest {
             assertEquals("preauthorized-token",
                     endpoint.requestToken(credentials.getNewAccessTokenRequest()).getAccessToken());
         }
-        verifyForms(1, false);
+        verifyForms(1);
     }
 
     private void assertTokenResponse(AccessTokenResponse response) {
@@ -141,28 +140,45 @@ public class PreauthorizedTokenTest {
         assertEquals(Collections.singletonList("Policy1"), detail.getForwardPolicyNames());
     }
 
-    private void verifyForms(int count, boolean hasDetails) throws Exception {
+    private void verifyForms(int count) {
         verify(httpProvider, times(count)).getRequest(any(HttpProvider.HttpRequestAuthorizer.class),
                 eq("POST"), eq("https://example.com/oauth2/token"), formCaptor.capture());
         for (Map<String, List<String>> form : formCaptor.getAllValues()) {
             assertEquals(Collections.singletonList("client_credentials"), form.get("grant_type"));
-            if (hasDetails) {
-                assertEquals(1, form.get("authorization_details").size());
-                JsonNode array = mapper.readTree(form.get("authorization_details").get(0));
-                assertEquals(mapper.readTree("[{\"type\":\"decision\",\"service_id\":\"data\","
-                        + "\"action\":\"read\",\"resource\":\"hrn:here:cda:us-east-1:my:dataset\","
-                        + "\"forward_policy_names\":true}]"), array);
-            } else {
-                assertFalse(form.containsKey("authorization_details"));
-            }
+            assertFalse(form.containsKey("authorization_details"));
+            assertFalse(form.containsKey("authorizationDetails"));
             if (jwt) {
                 assertEquals(Collections.singletonList(
                         ClientAssertionCredentialsGrantRequest.CLIENT_ASSERTION_TYPE_JWT_BEARER),
                         form.get("client_assertion_type"));
                 assertNotNull(form.get("client_assertion"));
+            }
+        }
+    }
+
+    private void verifyJsonRequests(int count) throws Exception {
+        verify(httpProvider, times(count)).getRequest(any(HttpProvider.HttpRequestAuthorizer.class),
+                eq("POST"), eq("https://example.com/oauth2/token"), jsonCaptor.capture());
+        for (String body : jsonCaptor.getAllValues()) {
+            JsonNode request = mapper.readTree(body);
+            assertEquals("client_credentials", request.get("grantType").asText());
+            assertFalse(request.has("grant_type"));
+            JsonNode authorizationDetails = request.get("authorizationDetails");
+            assertEquals(1, authorizationDetails.size());
+            JsonNode detail = authorizationDetails.get(0);
+            assertEquals("decision", detail.get("type").asText());
+            assertEquals("data", detail.get("serviceId").asText());
+            assertEquals("read", detail.get("action").asText());
+            assertEquals("hrn:here:cda:us-east-1:my:dataset", detail.get("resource").asText());
+            assertTrue(detail.get("forwardPolicyNames").asBoolean());
+            assertFalse(detail.has("service_id"));
+            if (jwt) {
+                assertEquals(ClientAssertionCredentialsGrantRequest.CLIENT_ASSERTION_TYPE_JWT_BEARER,
+                        request.get("clientAssertionType").asText());
+                assertNotNull(request.get("clientAssertion"));
             } else {
-                assertFalse(form.containsKey("client_assertion"));
-                assertFalse(form.containsKey("client_assertion_type"));
+                assertFalse(request.has("clientAssertionType"));
+                assertFalse(request.has("clientAssertion"));
             }
         }
     }

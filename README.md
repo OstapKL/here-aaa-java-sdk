@@ -228,10 +228,10 @@ try (ApacheHttpClientProvider httpProvider = ApacheHttpClientProvider.builder().
 when tokens are refreshed and work with both OAuth 1.0 and `private_key_jwt` authentication.
 Use `AccessTokenRequest` with the `TokenEndpoint` obtained from `HereAccount`;
 `HereAccessTokenProvider.Builder` does not expose optional token-request parameters.
-JSON serialization uses `authorizationDetails` and camelCase entry names, as in the
-API's JSON schema. The SDK's token transport uses form encoding: `authorization_details`
-contains a JSON array with snake_case entry names (`service_id`, `forward_policy_names`).
-Existing requests omit the parameter unless details are explicitly supplied.
+When authorization details are set, the SDK sends an `application/json` token request
+with a typed `authorizationDetails` array and camelCase entry names, as defined by the
+token API's JSON schema. Requests without authorization details retain the existing
+`application/x-www-form-urlencoded` transport.
 
 Read returned details through `response.getAuthorizationDetails()`.
 This returns a list of `AuthorizationDetailResponse` entries, or `null` when the server

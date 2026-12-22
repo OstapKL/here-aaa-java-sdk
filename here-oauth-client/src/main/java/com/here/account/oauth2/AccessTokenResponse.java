@@ -37,6 +37,7 @@ public class AccessTokenResponse implements ExpiringResponse, OlpHttpMessage {
          REQUIRED.  The access token issued by the authorization server.
      */
     @JsonProperty("access_token")
+    @JsonAlias("accessToken")
     private final String accessToken;
     
     /**
@@ -45,6 +46,7 @@ public class AccessTokenResponse implements ExpiringResponse, OlpHttpMessage {
          Section 7.1.  Value is case insensitive.
      */
     @JsonProperty("token_type")
+    @JsonAlias("tokenType")
     private final String tokenType;
 
     /**
@@ -56,6 +58,7 @@ public class AccessTokenResponse implements ExpiringResponse, OlpHttpMessage {
          expiration time via other means or document the default value.
      */
     @JsonProperty("expires_in")
+    @JsonAlias("expiresIn")
     private final Long expiresIn;
     
     /**
@@ -65,6 +68,7 @@ public class AccessTokenResponse implements ExpiringResponse, OlpHttpMessage {
          in Section 6.
      */
     @JsonProperty("refresh_token")
+    @JsonAlias("refreshToken")
     private final String refreshToken;
     
     /**
@@ -74,6 +78,7 @@ public class AccessTokenResponse implements ExpiringResponse, OlpHttpMessage {
     private transient final Long startTimeMilliseconds;
 
     @JsonProperty("id_token")
+    @JsonAlias("idToken")
     private final String idToken;
 
     private transient String correlationId;

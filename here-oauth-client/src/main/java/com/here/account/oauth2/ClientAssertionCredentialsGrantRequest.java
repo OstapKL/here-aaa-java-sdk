@@ -71,6 +71,15 @@ public class ClientAssertionCredentialsGrantRequest extends AccessTokenRequest {
     }
 
     /**
+     * Gets the client assertion type.
+     *
+     * @return the JWT bearer assertion type
+     */
+    public String getClientAssertionType() {
+        return CLIENT_ASSERTION_TYPE_JWT_BEARER;
+    }
+
+    /**
      * {@inheritDoc}
      *
      * Adds client_assertion_type and client_assertion to the form parameters.

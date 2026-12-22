@@ -37,6 +37,7 @@ import com.here.account.util.SettableSystemClock;
  * @deprecated subject to removal, or non-backwards-compatible changes
  * @author kmccrack
  */
+@Deprecated
 public class RunAsIdAuthorizationProvider
         extends AbstractClientAuthorizationRequestProvider
         implements ClientAuthorizationRequestProvider {

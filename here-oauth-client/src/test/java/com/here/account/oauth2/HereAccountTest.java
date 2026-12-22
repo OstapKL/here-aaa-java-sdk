@@ -1131,6 +1131,9 @@ public class HereAccountTest extends AbstractCredentialTezt {
         when(httpProvider.getRequest(Mockito.any(HttpProvider.HttpRequestAuthorizer.class),
                 Mockito.anyString(), Mockito.anyString(), Mockito.<Map<String, List<String>>>any()))
                 .thenReturn(requestMock);
+        when(httpProvider.getRequest(Mockito.any(HttpProvider.HttpRequestAuthorizer.class),
+                Mockito.anyString(), Mockito.anyString(), Mockito.anyString()))
+                .thenReturn(requestMock);
 
         Clock clock = mock(Clock.class);
         ClientAuthorizationRequestProvider credentials = mock(ClientAuthorizationRequestProvider.class);
@@ -1151,8 +1154,14 @@ public class HereAccountTest extends AbstractCredentialTezt {
             refresh.getValue().run();
             assertEquals("token", fresh.get().getAccessToken());
         }
+        org.mockito.ArgumentCaptor<String> jsonBody = org.mockito.ArgumentCaptor.forClass(String.class);
         verify(httpProvider, times(2)).getRequest(Mockito.any(HttpProvider.HttpRequestAuthorizer.class),
-                Mockito.eq("POST"), Mockito.eq("https://example.com/oauth2/token"),
-                Mockito.eq(request.toFormParams()));
+                Mockito.eq("POST"), Mockito.eq("https://example.com/oauth2/token"), jsonBody.capture());
+        for (String body : jsonBody.getAllValues()) {
+            assertTrue(body.contains("\"grantType\":\"client_credentials\""));
+            assertTrue(body.contains("\"authorizationDetails\":["));
+            assertTrue(body.contains("\"resource\":\"hrn:here:cda:us-east-1:my:dataset\""));
+            assertFalse(body.contains("\"authorization_details\""));
+        }
     }
 }
